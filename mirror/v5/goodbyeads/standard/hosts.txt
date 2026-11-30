@@ -241605,7 +241605,6 @@ ff02::3 ip6-allhosts
 0.0.0.0 target.miaprova.com
 0.0.0.0 target.michaels.com
 0.0.0.0 target.microchip.com
-0.0.0.0 target.microsoft.com
 0.0.0.0 target.mirtesen.ru
 0.0.0.0 target.mixi.media
 0.0.0.0 target.monaco.pwc.fr
