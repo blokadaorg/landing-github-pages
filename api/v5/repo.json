@@ -15,6 +15,13 @@
 		    "https://go.blokada.org/apk5"
                 ],
                 "newest": "666260100"
+            },
+            "message": {
+                "id": "cloud-offer-1",
+                "title": "Blokada for your other devices",
+                "body": "Blokada 5 stays free on this phone. Blokada Cloud blocks ads on your iPhone, laptop, TV or whole home Wi-Fi with one account. Try it free for 7 days.",
+                "url": "https://go.blokada.org/v5-cloud",
+                "expires": "2027-03-03"
             }
         },
         {
