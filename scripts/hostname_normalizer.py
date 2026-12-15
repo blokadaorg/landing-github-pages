@@ -3,11 +3,12 @@
 Normalizes host-list entries so DNS consumers can match them.
 
 Upstream lists occasionally carry entries no consumer can match: a leading
-dot (`.example.com`) or an internationalized name in UTF-8 (queries arrive as
-punycode). Such entries get the leading dots stripped and the name converted
-to punycode with Python's `idna` codec; entries that still are not a
-hostname afterwards are dropped, and so are names with a character the
-IDNA 2003 codec would map to a different domain than browsers look up.
+dot (`.example.com`), a trailing slash (`example.com/`) or an
+internationalized name in UTF-8 (queries arrive as punycode). Such entries
+get the leading dots and trailing slashes stripped and the name converted to
+punycode with Python's `idna` codec; entries that still are not a hostname
+afterwards are dropped, and so are names with a character the IDNA 2003
+codec would map to a different domain than browsers look up.
 Every other line is left untouched.
 """
 
@@ -67,12 +68,16 @@ def normalize_line(line: str) -> Optional[str]:
     head, host, tail = match.groups()
     wildcard = "*." if host.startswith("*.") else ""
     name = host[len(wildcard):]
-    if not name.startswith(".") and name.isascii():
+    # A hosts or bare entry ending in `/` can only mean the host itself, and
+    # the format gate rejects the slash, which would hold back the whole
+    # sync. Adblock rules keep theirs: there a slash starts a URL path.
+    trimmed = name if stripped.startswith("||") else name.rstrip("/")
+    if trimmed == name and not name.startswith(".") and name.isascii():
         return line
-    if any(c.isascii() and c not in HOST_CHARS for c in name):
+    if any(c.isascii() and c not in HOST_CHARS for c in trimmed):
         return line
 
-    normalized = normalize_host(name)
+    normalized = normalize_host(trimmed)
     if normalized is None:
         return None
     return f"{head}{wildcard}{normalized}{tail}"
@@ -124,6 +129,8 @@ if __name__ == "__main__":
                 "dead bücher.de\n",
                 "@@||bücher.de^\n",
                 ".example.com/path\n",
+                "0.0.0.0 example.com/path/\n",
+                "||example.com/^\n",
             ):
                 self.assertEqual(normalize_line(line), line)
 
@@ -134,6 +141,12 @@ if __name__ == "__main__":
             self.assertEqual(normalize_line("fe80::1%lo0 .betway.ug\n"), "fe80::1%lo0 betway.ug\n")
             self.assertEqual(normalize_line("||.betway.ug^\n"), "||betway.ug^\n")
             self.assertEqual(normalize_line("*..betway.ug\n"), "*.betway.ug\n")
+
+        def test_trailing_slashes_are_stripped(self):
+            self.assertEqual(normalize_line("127.0.0.1 millida.net/\n"), "127.0.0.1 millida.net\n")
+            self.assertEqual(normalize_line("example.com//\n"), "example.com\n")
+            self.assertEqual(normalize_line("0.0.0.0 .bücher.de/ # ad\n"), "0.0.0.0 xn--bcher-kva.de # ad\n")
+            self.assertEqual(normalize_line("*.example.com/\r\n"), "*.example.com\r\n")
 
         def test_idn_becomes_punycode(self):
             self.assertEqual(
@@ -157,6 +170,7 @@ if __name__ == "__main__":
         def test_unusable_entries_are_dropped(self):
             self.assertIsNone(normalize_line(".\n"))
             self.assertIsNone(normalize_line("0.0.0.0 ..\n"))
+            self.assertIsNone(normalize_line("0.0.0.0 //\n"))
             self.assertIsNone(normalize_line("bad..ü.de\n"))
             self.assertIsNone(normalize_line("a" * 64 + "ü.de\n"))
 

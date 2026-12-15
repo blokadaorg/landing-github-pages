@@ -66,7 +66,7 @@ This repository contains scripts for managing blocklists and mirrors for the Blo
 - **Output**: `../mirror/v5/` directory structure
 - **Features**:
   - Downloads from multiple external sources (1hosts, StevenBlack, etc.)
-  - Normalizes entries first (`hostname_normalizer.py`): strips leading dots, converts IDNs to punycode, drops entries that still aren't hostnames
+  - Normalizes entries first (`hostname_normalizer.py`): strips leading dots and trailing slashes, converts IDNs to punycode, drops entries that still aren't hostnames
   - Applies sophisticated whitelist filtering to all downloaded content
   - Supports custom merging and wildcard prefixing
   - Handles various formats:
